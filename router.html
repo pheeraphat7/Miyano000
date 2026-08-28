@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ค้นหาราศีจากวันเกิด</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; display:flex; justify-content:center; align-items:center;
+  padding:20px; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  color:#fff; overflow-x:hidden;
+  background:radial-gradient(circle at 20% 20%,#49318f 0,#171235 35%,#080713 75%);
+}
+.stars,.stars:before,.stars:after{
+  position:fixed; inset:0; content:""; pointer-events:none;
+  background-image:
+    radial-gradient(circle,#fff 1px,transparent 1.5px),
+    radial-gradient(circle,#c9b8ff 1px,transparent 1.5px);
+  background-size:90px 90px,140px 140px;
+  background-position:10px 20px,50px 80px;
+  opacity:.35; animation:move 18s linear infinite;
+}
+.stars:before{animation-duration:28s;opacity:.22}
+.stars:after{animation-duration:38s;opacity:.15}
+@keyframes move{to{transform:translateY(90px)}}
+.card{
+  position:relative; z-index:2; width:min(650px,100%);
+  padding:30px; border:1px solid rgba(255,255,255,.18); border-radius:28px;
+  background:rgba(18,14,42,.78); backdrop-filter:blur(18px);
+  box-shadow:0 25px 80px rgba(0,0,0,.45); text-align:center;
+}
+.moon{font-size:64px; filter:drop-shadow(0 0 18px #c9b8ff); animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+h1{margin:8px 0;font-size:clamp(28px,7vw,42px)}
+.subtitle{color:#c9c2e7;margin-bottom:25px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left}
+label{font-weight:700;margin-bottom:6px;display:block}
+input,select{
+  width:100%; padding:14px; border-radius:13px; border:1px solid #625a8d;
+  background:#0f0c25;color:#fff;font-size:16px;outline:none;
+}
+input:focus,select:focus{border-color:#b9a5ff;box-shadow:0 0 0 3px rgba(185,165,255,.15)}
+.full{grid-column:1/-1}
+button{
+  width:100%; margin-top:20px; padding:15px; border:0; border-radius:14px;
+  background:linear-gradient(90deg,#7655e8,#b76cff);color:white;font-size:17px;
+  font-weight:800;cursor:pointer;box-shadow:0 8px 25px rgba(130,80,240,.3);
+  transition:.2s;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(130,80,240,.45)}
+.result{
+  display:none; margin-top:25px; padding:23px; border-radius:20px;
+  background:linear-gradient(145deg,rgba(92,65,164,.35),rgba(35,24,77,.65));
+  border:1px solid rgba(201,184,255,.25); animation:reveal .7s ease;
+}
+.result.show{display:block}
+@keyframes reveal{from{opacity:0;transform:scale(.9) translateY(15px)}to{opacity:1;transform:none}}
+.zodiac{font-size:72px;margin:0 0 5px;filter:drop-shadow(0 0 15px #c5a7ff)}
+.name{font-size:30px;font-weight:900;color:#e4d8ff}
+.date{color:#bbb2d7;margin-top:5px}
+.info{
+  margin-top:17px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px
+}
+.info div{padding:11px;border-radius:12px;background:rgba(0,0,0,.2)}
+.info b{display:block;color:#cbb9ff;font-size:12px;margin-bottom:4px}
+.info span{font-weight:700}
+.error{display:none;color:#ff9eaa;margin-top:10px;font-size:14px}
+@media(max-width:520px){
+ .card{padding:22px 16px}.form{grid-template-columns:1fr}.full{grid-column:auto}
+ .info{grid-template-columns:1fr}.moon{font-size:52px}
+}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<main class="card">
+  <div class="moon">🔮</div>
+  <h1>ค้นหาราศีของคุณ</h1>
+  <div class="subtitle">กรอกวันเกิด แล้วให้ดวงดาวคำนวณราศีให้คุณ ✨</div>
+
+  <div class="form">
+    <div>
+      <label for="day">วันเกิด</label>
+      <input id="day" type="number" min="1" max="31" placeholder="เช่น 15">
+    </div>
+    <div>
+      <label for="month">เดือนเกิด</label>
+      <select id="month">
+        <option value="">เลือกเดือน</option>
+        <option value="1">มกราคม</option><option value="2">กุมภาพันธ์</option>
+        <option value="3">มีนาคม</option><option value="4">เมษายน</option>
+        <option value="5">พฤษภาคม</option><option value="6">มิถุนายน</option>
+        <option value="7">กรกฎาคม</option><option value="8">สิงหาคม</option>
+        <option value="9">กันยายน</option><option value="10">ตุลาคม</option>
+        <option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+      </select>
+    </div>
+    <div class="full">
+      <label for="year">ปีเกิด <small style="color:#aaa">(ไม่บังคับ)</small></label>
+      <input id="year" type="number" min="1900" max="2100" placeholder="เช่น 2550 หรือ 2007">
+    </div>
+  </div>
+
+  <div id="error" class="error"></div>
+  <button onclick="findZodiac()">✨ ค้นหาราศีของฉัน</button>
+
+  <section id="result" class="result">
+    <div id="zodiacIcon" class="zodiac">♈</div>
+    <div id="zodiacName" class="name">ราศีเมษ</div>
+    <div id="zodiacDate" class="date"></div>
+    <div class="info">
+      <div><b>ธาตุ</b><span id="element"></span></div>
+      <div><b>ดาวประจำราศี</b><span id="planet"></span></div>
+      <div><b>สีประจำราศี</b><span id="color"></span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const zodiacs=[
+ {name:"ราศีมังกร",icon:"♑",start:[12,22],end:[1,19],element:"ดิน",planet:"เสาร์",color:"ดำ / น้ำตาล"},
+ {name:"ราศีกุมภ์",icon:"♒",start:[1,20],end:[2,18],element:"ลม",planet:"ยูเรนัส",color:"ฟ้า / น้ำเงิน"},
+ {name:"ราศีมีน",icon:"♓",start:[2,19],end:[3,20],element:"น้ำ",planet:"เนปจูน",color:"เขียวทะเล"},
+ {name:"ราศีเมษ",icon:"♈",start:[3,21],end:[4,19],element:"ไฟ",planet:"อังคาร",color:"แดง"},
+ {name:"ราศีพฤษภ",icon:"♉",start:[4,20],end:[5,20],element:"ดิน",planet:"ศุกร์",color:"เขียว"},
+ {name:"ราศีเมถุน",icon:"♊",start:[5,21],end:[6,20],element:"ลม",planet:"พุธ",color:"เหลือง"},
+ {name:"ราศีกรกฎ",icon:"♋",start:[6,21],end:[7,22],element:"น้ำ",planet:"จันทร์",color:"ขาว / เงิน"},
+ {name:"ราศีสิงห์",icon:"♌",start:[7,23],end:[8,22],element:"ไฟ",planet:"อาทิตย์",color:"ทอง / ส้ม"},
+ {name:"ราศีกันย์",icon:"♍",start:[8,23],end:[9,22],element:"ดิน",planet:"พุธ",color:"เขียวอ่อน"},
+ {name:"ราศีตุลย์",icon:"♎",start:[9,23],end:[10,22],element:"ลม",planet:"ศุกร์",color:"ชมพู"},
+ {name:"ราศีพิจิก",icon:"♏",start:[10,23],end:[11,21],element:"น้ำ",planet:"พลูโต",color:"แดงเข้ม"},
+ {name:"ราศีธนู",icon:"♐",start:[11,22],end:[12,21],element:"ไฟ",planet:"พฤหัสบดี",color:"ม่วง"}
+];
+
+function findZodiac(){
+  const d=Number(document.getElementById("day").value);
+  const m=Number(document.getElementById("month").value);
+  const y=Number(document.getElementById("year").value);
+  const error=document.getElementById("error");
+  error.style.display="none";
+
+  if(!d || !m){showError("กรุณากรอกวันและเดือนเกิดให้ครบ");return}
+  const maxDays=[31,29,31,30,31,30,31,31,30,31,30,31][m-1];
+  if(d<1 || d>maxDays){showError("วันที่ที่กรอกไม่ถูกต้อง");return}
+  if(y && (y<1900 || y>2100)){showError("ปีเกิดต้องอยู่ระหว่าง 1900–2100");return}
+
+  let z;
+  for(const item of zodiacs){
+    const [sm,sd]=item.start,[em,ed]=item.end;
+    if(sm===12 && ((m===12&&d>=sd)||(m===1&&d<=ed))){z=item;break}
+    if(sm!==12 && ((m===sm&&d>=sd)||(m===em&&d<=ed))){z=item;break}
+  }
+
+  document.getElementById("zodiacIcon").textContent=z.icon;
+  document.getElementById("zodiacName").textContent=z.name;
+  document.getElementById("zodiacDate").textContent=`เกิดวันที่ ${d} ${thaiMonth(m)}`;
+  document.getElementById("element").textContent=z.element;
+  document.getElementById("planet").textContent=z.planet;
+  document.getElementById("color").textContent=z.color;
+
+  const result=document.getElementById("result");
+  result.classList.remove("show");
+  void result.offsetWidth;
+  result.classList.add("show");
+}
+function thaiMonth(m){
+ return ["","มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"][m];
+}
+function showError(msg){
+ const e=document.getElementById("error");e.textContent=msg;e.style.display="block";
+ document.getElementById("result").classList.remove("show");
+}
+</script>
+</body>
+</html>
